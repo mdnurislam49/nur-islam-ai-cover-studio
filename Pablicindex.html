@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111126"><title>Nur Islam AI Cover Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c1b;--panel:#17182e;--line:#343456;--muted:#b4b3cc;--purple:#9b5de5;--cyan:#29c7d8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#30205a 0,transparent 36%),var(--bg);color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+main{max-width:760px;margin:auto;padding:20px 15px 45px}.brand{display:flex;align-items:center;gap:12px}.logo{height:48px;width:48px;border-radius:15px;display:grid;place-items:center;font-size:25px;background:linear-gradient(135deg,var(--purple),var(--cyan))}.brand h1{font-size:18px;margin:0}.brand small,.muted{color:var(--muted)}.hero{margin:22px 0 16px;padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(125deg,#28194a,#142c43)}.hero h2{margin:0 0 7px;font-size:25px}.hero p{margin:0;color:#d2d0e4;line-height:1.6}.card{padding:18px;margin:14px 0;border:1px solid var(--line);border-radius:18px;background:var(--panel)}.label{display:block;font-weight:750;margin-bottom:12px}.drop{display:block;text-align:center;padding:25px 12px;border:1.5px dashed #7770ad;border-radius:15px;background:#111329;cursor:pointer}.drop b{display:block;margin:7px}.drop small,.hint{color:var(--muted);font-size:12px}input[type=file]{display:none}select,input[type=number]{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#101126;color:#fff;font:inherit}.btn{width:100%;padding:14px;border:0;border-radius:13px;color:white;font-weight:750;font-size:15px;background:linear-gradient(100deg,#9333ea,#2563eb);cursor:pointer}.btn:disabled{opacity:.5}.file{font-size:13px;overflow-wrap:anywhere;margin-top:10px;color:#dcd9f1}.status{font-size:13px;line-height:1.6;color:#f9d77e}.grid{display:grid;grid-template-columns:1fr 110px;gap:10px}audio{width:100%;margin-top:12px}.result a{color:#7dd3fc}.fine{font-size:11px;color:var(--muted);line-height:1.55}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+</style></head>
+<body><main>
+<header class="brand"><div class="logo">♫</div><div><h1>Nur Islam AI Cover Studio</h1><small>AI Song Cover • বাংলা স্টুডিও</small></div></header>
+<section class="hero"><h2>তোমার গানের AI কভার 🎧</h2><p>নিজের কাছে ব্যবহারের অধিকার থাকা অডিও আপলোড করো, উপলব্ধ AI voice model বেছে নিয়ে কভার তৈরি করো।</p></section>
+<section class="card">
+<label class="label">১. অডিও আপলোড</label>
+<label class="drop" for="audio"><div style="font-size:30px">☁️</div><b>ফাইল নির্বাচন করো</b><small>MP3, WAV, M4A • সর্বোচ্চ ৫০ MB • ৮ মিনিটের মধ্যে</small></label>
+<input id="audio" type="file" accept="audio/*"><div id="filename" class="file">কোনো ফাইল নির্বাচন করা হয়নি।</div><audio id="preview" controls hidden></audio>
+</section>
+<section class="card">
+<label class="label" for="voice">২. AI কণ্ঠ নির্বাচন</label>
+<select id="voice"><option value="">প্রথমে কণ্ঠের তালিকা লোড করো</option></select>
+<p class="hint">কণ্ঠের তালিকা সার্ভার থেকে আসবে। তালিকায় ছেলে/মেয়ে বিভাগ না থাকলে কণ্ঠের নাম শুনে/বিবরণ দেখে বেছে নাও।</p>
+<button class="btn" id="loadVoices" type="button">কণ্ঠের তালিকা লোড করো</button>
+</section>
+<section class="card">
+<label class="label">৩. Pitch সেটিং (ঐচ্ছিক)</label>
+<input id="pitch" type="number" min="-12" max="12" value="0">
+<p class="hint">-12 থেকে +12 semitone। 0 রাখলে পরিবর্তন হবে না।</p>
+</section>
+<section class="card">
+<label class="label">৪. AI কভার তৈরি</label>
+<p class="fine">শুধু নিজের তৈরি, অনুমতিপ্রাপ্ত বা ব্যবহারের অধিকার থাকা গান এবং অনুমোদিত voice model ব্যবহার করো। API ব্যবহারে ক্রেডিট/খরচ হতে পারে।</p>
+<button class="btn" id="make" type="button" disabled>✨ AI Cover তৈরি করো</button>
+<p id="status" class="status" aria-live="polite">প্রথমে গান আপলোড এবং AI কণ্ঠ নির্বাচন করো।</p>
+</section>
+<section class="card result">
+<label class="label">৫. তৈরি কভার</label><div id="output" class="muted">কভার তৈরি হলে এখানে প্লেয়ার ও ডাউনলোড লিংক দেখাবে।</div>
+</section>
+<p class="footer">© Nur Islam AI Cover Studio</p>
+</main>
+<script>
+const audio=document.querySelector('#audio'), preview=document.querySelector('#preview'), filename=document.querySelector('#filename');
+const voice=document.querySelector('#voice'), statusBox=document.querySelector('#status'), make=document.querySelector('#make');
+let selectedFile=null, voicesReady=false, currentTask=null;
+audio.addEventListener('change',()=>{
+ selectedFile=audio.files[0]||null;
+ if(!selectedFile)return;
+ if(!selectedFile.type.startsWith('audio/')){statusBox.textContent='শুধু অডিও ফাইল নির্বাচন করো।';selectedFile=null;return;}
+ if(selectedFile.size>50*1024*1024){statusBox.textContent='ফাইল ৫০ MB-এর বেশি।';selectedFile=null;return;}
+ filename.textContent='নির্বাচিত: '+selectedFile.name;
+ preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;updateButton();
+});
+function updateButton(){make.disabled=!(selectedFile&&voice.value&&voicesReady);}
+async function loadVoices(){
+ statusBox.textContent='কণ্ঠের তালিকা লোড হচ্ছে...';
+ try{
+  const r=await fetch('/api/voices');const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'কণ্ঠের তালিকা পাওয়া যায়নি।');
+  const list=d.voices||[];voice.innerHTML='<option value="">কণ্ঠ নির্বাচন করো</option>';
+  list.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id;o.textContent=v.voice_name+(v.gender?' — '+v.gender:'');voice.appendChild(o);});
+  if(!list.length)throw new Error('API কোনো কণ্ঠ ফেরত দেয়নি।');
+  voicesReady=true;statusBox.textContent=list.length+'টি কণ্ঠ পাওয়া গেছে।';updateButton();
+ }catch(e){statusBox.textContent='সমস্যা: '+e.message+' .env-এ API key সেট আছে কি না দেখো।';}
+}
+document.querySelector('#loadVoices').addEventListener('click',loadVoices);
+voice.addEventListener('change',updateButton);
+make.addEventListener('click',async()=>{
+ if(!selectedFile||!voice.value)return;
+ const pitch=Number(document.querySelector('#pitch').value);
+ if(!Number.isInteger(pitch)||pitch < -12||pitch>12){statusBox.textContent='Pitch -12 থেকে +12-এর মধ্যে হতে হবে।';return;}
+ make.disabled=true;statusBox.textContent='গান AI সার্ভারে পাঠানো হচ্ছে...';
+ try{
+  const form=new FormData();form.append('audio',selectedFile);form.append('voice_id',voice.value);form.append('pitch',String(pitch));
+  const r=await fetch('/api/cover',{method:'POST',body:form});const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'কভার শুরু করা যায়নি।');
+  currentTask=d.task_id;statusBox.textContent='কভার তৈরির কাজ শুরু হয়েছে। Task ID: '+currentTask+'। কিছুক্ষণ পর স্ট্যাটাস দেখা হবে।';
+  await pollStatus(currentTask);
+ }catch(e){statusBox.textContent='সমস্যা: '+e.message;}
+ finally{updateButton();}
+});
+async function pollStatus(taskId){
+ for(let i=0;i<60;i++){
+  await new Promise(r=>setTimeout(r,5000));
+  const r=await fetch('/api/status/'+encodeURIComponent(taskId));const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'স্ট্যাটাস পাওয়া যায়নি।');
+  const c=d.conversion||{};const s=c.status||d.status||'PROCESSING';
+  statusBox.textContent='কভার প্রসেসিং: '+s+' ('+(i+1)+' / 60)';
+  if(s==='COMPLETED'){
+   const url=c.audio_url||c.conversion_path||c.conversion_path_1;
+   if(url){document.querySelector('#output').innerHTML='';const p=document.createElement('audio');p.controls=true;p.src=url;const a=document.createElement('a');a.href=url;a.download='nur-islam-ai-cover.mp3';a.textContent='MP3 ডাউনলোড';a.style.display='block';a.style.marginTop='12px';document.querySelector('#output').append(p,a);}
+   statusBox.textContent='কভার তৈরি সম্পন্ন হয়েছে!';return;
+  }
+  if(['FAILED','ERROR'].includes(s))throw new Error(c.status_msg||c.message||'AI কভার তৈরি ব্যর্থ হয়েছে।');
+ }
+ statusBox.textContent='প্রসেসিং এখনো চলছে। পরে আবার স্ট্যাটাস চেক করো।';
+}
+</script></body></html>
